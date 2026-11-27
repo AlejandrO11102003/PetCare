@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PetCare Lima</title>
+<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}
+input,select,button{padding:.4rem;margin:.2rem}table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #ccc;padding:.3rem;text-align:left}#msg{color:#a00}</style></head><body>
+<h1>PetCare Lima - Citas</h1><p>Atendido por: <b id="inst">?</b></p>
+<form id="f"><input name="dueno" placeholder="Dueño" required><input name="telefono" placeholder="Teléfono" required>
+<input name="mascota" placeholder="Mascota" required><input name="especie" placeholder="Especie" required>
+<input name="motivo" placeholder="Motivo" required><input name="veterinario" placeholder="Veterinario" required>
+<input name="fecha_hora" type="datetime-local" required><button>Crear cita</button></form><p id="msg"></p>
+<table><thead><tr><th>ID</th><th>Fecha</th><th>Vet</th><th>Mascota</th><th>Dueño</th><th>Estado</th><th></th></tr></thead><tbody id="t"></tbody></table>
+<script>
+const msg=document.getElementById('msg');
+async function api(u,o){const r=await fetch(u,o);document.getElementById('inst').textContent=r.headers.get('X-Instance');return r}
+async function cargar(){const r=await api('/citas');const d=await r.json();
+document.getElementById('t').innerHTML=d.map(c=>`<tr><td>${c.id}</td><td>${c.fecha_hora.replace('T',' ')}</td><td>${c.veterinario}</td><td>${c.mascota}</td><td>${c.dueno}</td><td>${c.estado}</td>
+<td><button onclick="est(${c.id},'ATENDIDA')">Atendida</button><button onclick="est(${c.id},'CANCELADA')">Cancelar</button></td></tr>`).join('')}
+async function est(id,e){await api('/citas/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({estado:e})});cargar()}
+document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const b=Object.fromEntries(new FormData(ev.target));
+const r=await api('/citas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+msg.textContent=r.ok?'':(await r.json()).error;if(r.ok)ev.target.reset();cargar()};
+cargar();
+</script></body></html>

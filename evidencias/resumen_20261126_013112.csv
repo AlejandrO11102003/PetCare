@@ -1,0 +1,2 @@
+﻿fecha_ejecucion,url,usuarios,solicitudes_por_usuario,total_solicitudes,duracion_segundos,throughput_req_s,errores,porcentaje_errores,p50_ms,p95_ms,max_ms,seed,solicitudes_exitosas,solicitudes_fallidas,disponibilidad_global_pct,estado_servicio
+2026-11-26T01:31:12,http://localhost:8080,50,100,5000,7.63,654.93,0,0.0,47.15,65.88,91.28,1,5000,0,100.0,DISPONIBLE

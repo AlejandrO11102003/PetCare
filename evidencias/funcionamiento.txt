@@ -1,0 +1,18 @@
+1) Crear (esperado 201)
+201
+{"atendido_por":"app1","created_at":"2026-11-26T05:04:02.319642+00:00","dueno":"Ana Rojas","especie":"Perro","estado":"PROGRAMADA","fecha_hora":"2031-03-15T10:00:00","id":6,"mascota":"Firulais","motivo":"Vacuna","telefono":"999111222","updated_at":"2026-11-26T05:04:02.319642+00:00","veterinario":"Dr. Paz 1795669442"}
+
+2) Duplicado (esperado 409)
+409
+3) Invalido, sin campos (esperado 400)
+400
+4) Consultar por id (esperado 200)
+{"created_at":"2026-11-26T05:19:39.422130+00:00","dueno":"Ana Rojas","especie":"Perro","estado":"PROGRAMADA","fecha_hora":"2031-03-28T10:00:00","id":12,"mascota":"Firulais","motivo":"Vacuna","telefono":"999111222","updated_at":"2026-11-26T05:19:39.422130+00:00","veterinario":"Dr. Paz 1795670379"}
+
+200
+5) Actualizar estado (esperado 200)
+200
+6) Estado invalido (esperado 400)
+400
+7) Listar por fecha (esperado 200)
+200
