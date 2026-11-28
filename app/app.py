@@ -1,7 +1,7 @@
 """PetCare Lima - API de citas (Flask + PostgreSQL)."""
 import os
 import socket
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 from flask import Flask, jsonify, request, send_from_directory
@@ -10,6 +10,7 @@ from psycopg2.extras import RealDictCursor
 
 app = Flask(__name__, static_folder="static")
 INSTANCE = os.getenv("INSTANCE_NAME", socket.gethostname())
+LIMA_TIMEZONE = timezone(timedelta(hours=-5))
 ESTADOS = {"PROGRAMADA", "ATENDIDA", "CANCELADA", "NO_ASISTIO"}
 REQUERIDOS = ["dueno", "telefono", "mascota", "especie", "motivo", "veterinario", "fecha_hora"]
 EDITABLES = REQUERIDOS + ["estado"]
@@ -48,9 +49,16 @@ def run(sql, params=(), fetch="all"):
 
 def parse_fecha(valor):
     try:
-        return datetime.fromisoformat(valor)
+        fecha = datetime.fromisoformat(valor)
+        if fecha.tzinfo is not None:
+            return fecha.astimezone(LIMA_TIMEZONE).replace(tzinfo=None)
+        return fecha
     except (TypeError, ValueError):
         return None
+
+
+def ahora_lima():
+    return datetime.now(LIMA_TIMEZONE).replace(tzinfo=None)
 
 
 @app.after_request
@@ -84,13 +92,16 @@ def crear():
     faltan = [c for c in REQUERIDOS if not str(d.get(c, "")).strip()]
     if faltan:
         return jsonify(error="Faltan campos", campos=faltan), 400
-    if parse_fecha(d["fecha_hora"]) is None:
+    fecha_hora = parse_fecha(d["fecha_hora"])
+    if fecha_hora is None:
         return jsonify(error="fecha_hora invalida (use AAAA-MM-DDTHH:MM)"), 400
+    if fecha_hora <= ahora_lima():
+        return jsonify(error="La fecha y hora debe ser futura"), 400
     try:
         fila = run(
             """INSERT INTO citas (dueno, telefono, mascota, especie, motivo, veterinario, fecha_hora)
                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-            [d[c] for c in REQUERIDOS], fetch="one")
+            [fecha_hora if c == "fecha_hora" else d[c] for c in REQUERIDOS], fetch="one")
     except errors.UniqueViolation:
         return jsonify(error="El veterinario ya tiene una cita a esa hora"), 409
     fila["atendido_por"] = INSTANCE
@@ -131,8 +142,13 @@ def actualizar(cid):
         return jsonify(error="Nada que actualizar"), 400
     if "estado" in campos and campos["estado"] not in ESTADOS:
         return jsonify(error="estado invalido", validos=sorted(ESTADOS)), 400
-    if "fecha_hora" in campos and parse_fecha(campos["fecha_hora"]) is None:
-        return jsonify(error="fecha_hora invalida"), 400
+    if "fecha_hora" in campos:
+        fecha_hora = parse_fecha(campos["fecha_hora"])
+        if fecha_hora is None:
+            return jsonify(error="fecha_hora invalida"), 400
+        if fecha_hora <= ahora_lima():
+            return jsonify(error="La fecha y hora debe ser futura"), 400
+        campos["fecha_hora"] = fecha_hora
     sets = ", ".join(f"{k} = %s" for k in campos)  # las claves salen de la lista blanca EDITABLES
     try:
         fila = run(f"UPDATE citas SET {sets}, updated_at = now() WHERE id = %s RETURNING *",
